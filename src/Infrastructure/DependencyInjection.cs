@@ -3,12 +3,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Onspay.Infrastructure.Correlation;
-using Onspay.Infrastructure.DomainEvents;
-using Onspay.Infrastructure.Inbox;
-using Onspay.Infrastructure.Messaging.RabbitMq;
-using Onspay.Infrastructure.Outbox;
-using Onspay.SharedKernel;
+using Occanc.Correlation;
+using Occanc.DomainEvents;
+using Occanc.Inbox.Postgres;
+using Occanc.Messaging.RabbitMq;
+using Occanc.Outbox.Postgres;
+using Occanc.SharedKernel;
 
 namespace Infrastructure;
 

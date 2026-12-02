@@ -26,7 +26,7 @@ namespace Infrastructure.Database.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Onspay.Infrastructure.Inbox.InboxMessage", b =>
+            modelBuilder.Entity("Occanc.Inbox.Postgres.InboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -93,7 +93,7 @@ namespace Infrastructure.Database.Migrations
                     b.ToTable("inbox_messages", "message");
                 });
 
-            modelBuilder.Entity("Onspay.Infrastructure.Outbox.OutboxMessage", b =>
+            modelBuilder.Entity("Occanc.Outbox.Postgres.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()

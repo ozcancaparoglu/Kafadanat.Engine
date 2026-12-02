@@ -2,15 +2,16 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Domain;
 using Kafadanat.Contracts;
-using Onspay.Infrastructure.Inbox;
-using Onspay.Infrastructure.Outbox;
-using Onspay.SharedKernel;
+using Occanc.Inbox.Postgres;
+using Occanc.Outbox.Postgres;
+using Occanc.SharedKernel;
 
 namespace Application.Messaging;
 
 internal sealed class EngineRunRequestedHandler(
     IMultiCriteriaDecisionEngine engine,
-    IOutboxDbContext db)
+    IOutboxDbContext db,
+    IDateTimeProvider dateTimeProvider)
     : InboxMessageHandlerBase<EngineRunRequested>
 {
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web)
@@ -31,6 +32,7 @@ internal sealed class EngineRunRequestedHandler(
             db.OutboxMessages.Add(OutboxMessage.Create(
                 nameof(EngineRunFailed),
                 JsonSerializer.Serialize(failed, JsonOpts),
+                dateTimeProvider.UtcNow,
                 RoutingKeys.EngineRunFailed));
         }
         else
@@ -39,6 +41,7 @@ internal sealed class EngineRunRequestedHandler(
             db.OutboxMessages.Add(OutboxMessage.Create(
                 nameof(EngineRunCompleted),
                 JsonSerializer.Serialize(completed, JsonOpts),
+                dateTimeProvider.UtcNow,
                 RoutingKeys.EngineRunCompleted));
         }
 

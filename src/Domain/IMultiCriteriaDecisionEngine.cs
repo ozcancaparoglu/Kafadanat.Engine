@@ -1,4 +1,4 @@
-using Onspay.SharedKernel;
+using Occanc.SharedKernel;
 
 namespace Domain;
 
