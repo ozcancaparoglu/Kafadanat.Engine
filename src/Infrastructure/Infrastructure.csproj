@@ -13,11 +13,11 @@
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.1" />
-        <PackageReference Include="Occanc.DomainEvents" Version="1.0.0-preview.5" />
-        <PackageReference Include="Occanc.Inbox.Postgres" Version="1.0.0-preview.5" />
-        <PackageReference Include="Occanc.Outbox.Postgres" Version="1.0.0-preview.5" />
-        <PackageReference Include="Occanc.Messaging.RabbitMq" Version="1.0.0-preview.5" />
-        <PackageReference Include="Occanc.Correlation" Version="1.0.0-preview.5" />
+        <PackageReference Include="Occanc.DomainEvents" Version="1.0.0-preview.6" />
+        <PackageReference Include="Occanc.Inbox.Postgres" Version="1.0.0-preview.6" />
+        <PackageReference Include="Occanc.Outbox.Postgres" Version="1.0.0-preview.6" />
+        <PackageReference Include="Occanc.Messaging.RabbitMq" Version="1.0.0-preview.6" />
+        <PackageReference Include="Occanc.Correlation" Version="1.0.0-preview.6" />
     </ItemGroup>
 
     <ItemGroup>

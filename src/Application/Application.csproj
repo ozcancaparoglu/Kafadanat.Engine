@@ -7,9 +7,9 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Occanc.Cqrs" Version="1.0.0-preview.5" />
-        <PackageReference Include="Occanc.Outbox.Postgres" Version="1.0.0-preview.5" />
-        <PackageReference Include="Occanc.Inbox.Postgres" Version="1.0.0-preview.5" />
+        <PackageReference Include="Occanc.Cqrs" Version="1.0.0-preview.6" />
+        <PackageReference Include="Occanc.Outbox.Postgres" Version="1.0.0-preview.6" />
+        <PackageReference Include="Occanc.Inbox.Postgres" Version="1.0.0-preview.6" />
         <PackageReference Include="Kafadanat.Contracts" Version="2.2.0" />
     </ItemGroup>
 
