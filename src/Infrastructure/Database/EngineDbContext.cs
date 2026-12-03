@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using Onspay.Infrastructure.DomainEvents;
-using Onspay.Infrastructure.Inbox;
-using Onspay.Infrastructure.Outbox;
-using Onspay.SharedKernel;
+using Occanc.DomainEvents;
+using Occanc.Inbox.Postgres;
+using Occanc.Outbox.Postgres;
+using Occanc.SharedKernel;
 
 namespace Infrastructure.Database;
 

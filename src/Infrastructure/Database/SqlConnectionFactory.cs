@@ -1,6 +1,6 @@
 using System.Data;
 using Npgsql;
-using Onspay.SharedKernel;
+using Occanc.SharedKernel;
 
 namespace Infrastructure.Database;
 

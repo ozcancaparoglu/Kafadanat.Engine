@@ -9,13 +9,13 @@
 
     <ItemGroup>
         <PackageReference Include="AspNetCore.HealthChecks.NpgSql" Version="9.0.0" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.4" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.4">
+        <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.15">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="Onspay.Infrastructure.Logging" Version="1.0.23" />
-        <PackageReference Include="Onspay.Infrastructure.Logging.Elasticsearch" Version="1.0.23" />
+        <PackageReference Include="Occanc.Logging" Version="1.0.0-preview.6" />
+        <PackageReference Include="Occanc.Logging.Elasticsearch" Version="1.0.0-preview.6" />
         <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
         <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
     </ItemGroup>

@@ -1,14 +1,14 @@
 using Application;
 using Infrastructure;
-using Onspay.Infrastructure.Logging;
-using Onspay.Infrastructure.Logging.Elasticsearch;
+using Occanc.Logging;
+using Occanc.Logging.Elasticsearch;
 using Serilog;
 using Web.Api.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Console as well as Elasticsearch, so `kubectl logs` shows errors without a port-forward to ES.
-builder.Host.UseOnspayLogging((cfg, ctx) => cfg
+builder.Host.UseLogging((cfg, ctx) => cfg
     .WriteToElasticsearch(ctx)
     .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}"));
 
