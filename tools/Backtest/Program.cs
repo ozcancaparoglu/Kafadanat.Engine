@@ -1,9 +1,9 @@
 using Backtest;
 
-// dotnet run --project tools/Backtest -- <dataset.json> [--all-runs] [--entropy] [--signals]
+// dotnet run --project tools/Backtest -- <dataset.json> [--all-runs] [--entropy] [--signals] [--criteria]
 if (args.Length < 1)
 {
-    Console.Error.WriteLine("usage: Backtest <dataset.json> [--all-runs] [--entropy] [--signals]");
+    Console.Error.WriteLine("usage: Backtest <dataset.json> [--all-runs] [--entropy] [--signals] [--criteria]");
     return 1;
 }
 
@@ -21,6 +21,12 @@ var cells = scored.SelectMany(r => r.Horses.SelectMany(h => r.Criteria.Select((c
 int missingCells = cells.Count(x => x.v is null || (x.c.Direction != "Benefit" && x.v == 0));
 int horsesTotal = scored.Sum(r => r.Horses.Count), horsesMissing = scored.Sum(r => r.Horses.Count(h => Strategies.IsMissing(r, h)));
 Console.WriteLine($"missing values: {missingCells * 100.0 / cells.Count:F1}% of cells; {horsesMissing * 100.0 / horsesTotal:F1}% of horses have at least one\n");
+
+if (args.Contains("--criteria"))
+{
+    CriterionSignals.Report(scored, Dataset.Load(args[0]));
+    return 0;
+}
 
 if (args.Contains("--signals"))
 {
