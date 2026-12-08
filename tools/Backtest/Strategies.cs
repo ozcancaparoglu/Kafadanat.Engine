@@ -8,15 +8,21 @@ public sealed record Strategy(string Name, Func<RunCase, IReadOnlyList<string>> 
 
 public static class Strategies
 {
-    private static readonly IMultiCriteriaDecisionEngine Engine = new MultiCriteriaDecisionEngine();
+    // The share of the user's ranking (ROC) in the weights; the rest is entropy. 1.0 is the Engine as it is today.
+    private static readonly double[] RocShares = [1.0, 0.9, 0.7, 0.5, 0.0];
 
     public static IEnumerable<Strategy> All()
     {
-        yield return new("Saw (today)", run => Analyze(run).Saw.Ranking.Select(r => r.AlternativeId).ToList());
-        yield return new("Topsis (today)", run => Analyze(run).Topsis.Ranking.Select(r => r.AlternativeId).ToList());
+        foreach (var share in RocShares)
+        {
+            var engine = new MultiCriteriaDecisionEngine(share);
+            string tag = share >= 1.0 ? "ROC (today)" : share <= 0.0 ? "Entropy" : $"ROC {share:0.0}+Ent";
+            yield return new($"Saw {tag}", run => Analyze(engine, run).Saw.Ranking.Select(r => r.AlternativeId).ToList());
+            yield return new($"Topsis {tag}", run => Analyze(engine, run).Topsis.Ranking.Select(r => r.AlternativeId).ToList());
+        }
     }
 
-    private static EngineAnalysis Analyze(RunCase run)
+    private static EngineAnalysis Analyze(IMultiCriteriaDecisionEngine Engine, RunCase run)
     {
         var criteria = run.Criteria
             .Select(c => new Criterion(c.Key, c.Rank,

@@ -108,6 +108,83 @@ public class MultiCriteriaDecisionEngineTests
         }
     }
 
+    // ── Entropy blend (rocShare < 1) ────────────────────────────────────────────
+
+    private static (Criterion[] criteria, Alternative[] alternatives) ThreeCriteriaRace()
+    {
+        // "flat" is the user's top criterion but every horse is equal on it; "spread" separates them.
+        var criteria = new[]
+        {
+            new Criterion("flat", 0, OptimizationType.Maximize),
+            new Criterion("spread", 1, OptimizationType.Maximize),
+            new Criterion("cost", 2, OptimizationType.Minimize),
+        };
+        var alternatives = new[]
+        {
+            new Alternative("A", new Dictionary<string, double?> { ["flat"] = 5, ["spread"] = 1, ["cost"] = 9 }),
+            new Alternative("B", new Dictionary<string, double?> { ["flat"] = 5, ["spread"] = 4, ["cost"] = 3 }),
+            new Alternative("C", new Dictionary<string, double?> { ["flat"] = 5, ["spread"] = 9, ["cost"] = 6 }),
+            new Alternative("D", new Dictionary<string, double?> { ["flat"] = 5, ["spread"] = 2, ["cost"] = 1 }),
+        };
+        return (criteria, alternatives);
+    }
+
+    [Test]
+    public void RocShareOne_IsTheSameAsTheDefaultEngine()
+    {
+        var (criteria, alternatives) = ThreeCriteriaRace();
+
+        var today = _engine.Analyze(criteria, alternatives).Value;
+        var explicitOne = new MultiCriteriaDecisionEngine(1.0).Analyze(criteria, alternatives).Value;
+
+        Assert.That(explicitOne.Weights.Select(w => w.Weight), Is.EqualTo(today.Weights.Select(w => w.Weight)));
+        Assert.That(explicitOne.Topsis.Ranking.Select(r => r.AlternativeId),
+            Is.EqualTo(today.Topsis.Ranking.Select(r => r.AlternativeId)));
+    }
+
+    [Test]
+    public void EntropyOnly_GivesAColumnWithNoSpreadZeroWeight_AndWeightsSumToOne()
+    {
+        var (criteria, alternatives) = ThreeCriteriaRace();
+
+        var weights = new MultiCriteriaDecisionEngine(0.0).Analyze(criteria, alternatives).Value.Weights;
+
+        Assert.That(weights.First(w => w.Key == "flat").Weight, Is.EqualTo(0.0).Within(1e-12));
+        Assert.That(weights.Sum(w => w.Weight), Is.EqualTo(1.0).Within(1e-9));
+    }
+
+    [Test]
+    public void Blend_WeightsSumToOne_AndTheTopCriterionKeepsMoreThanEntropyAlone()
+    {
+        var (criteria, alternatives) = ThreeCriteriaRace();
+
+        var blended = new MultiCriteriaDecisionEngine(0.7).Analyze(criteria, alternatives).Value.Weights;
+
+        Assert.That(blended.Sum(w => w.Weight), Is.EqualTo(1.0).Within(1e-9));
+        Assert.That(blended.First(w => w.Key == "flat").Weight, Is.GreaterThan(0.0));
+    }
+
+    [Test]
+    public void EntropyOnly_WhenNoColumnHasAnySpread_FallsBackToRocWeights()
+    {
+        var criteria = new[] { new Criterion("a", 0, OptimizationType.Maximize), new Criterion("b", 1, OptimizationType.Maximize) };
+        var alternatives = new[]
+        {
+            new Alternative("X", new Dictionary<string, double?> { ["a"] = 3, ["b"] = 3 }),
+            new Alternative("Y", new Dictionary<string, double?> { ["a"] = 3, ["b"] = 3 }),
+        };
+
+        var weights = new MultiCriteriaDecisionEngine(0.0).Analyze(criteria, alternatives).Value.Weights;
+
+        Assert.That(weights.Select(w => w.Weight), Is.EqualTo(new[] { 0.75, 0.25 }).Within(1e-12));
+    }
+
+    [TestCase(-0.1)]
+    [TestCase(1.1)]
+    [TestCase(double.NaN)]
+    public void RocShare_OutsideZeroToOne_IsRejected(double share) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => new MultiCriteriaDecisionEngine(share));
+
     private static double NormalizedValue(EngineAnalysis analysis, string alternativeId, string criterionKey) =>
         analysis.Saw.Ranking
             .First(r => r.AlternativeId == alternativeId).Breakdown

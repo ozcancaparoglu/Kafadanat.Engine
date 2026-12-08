@@ -4,6 +4,19 @@ namespace Domain;
 
 public sealed class MultiCriteriaDecisionEngine : IMultiCriteriaDecisionEngine
 {
+    private readonly double _rocShare;
+
+    // rocShare is the weight of the user's ranking in the criterion weights (1 = ROC only, which is how the
+    // Engine has always worked; less than 1 blends in the entropy weights computed from the race data itself).
+    public MultiCriteriaDecisionEngine() : this(1.0) { }
+
+    public MultiCriteriaDecisionEngine(double rocShare)
+    {
+        if (!double.IsFinite(rocShare) || rocShare < 0 || rocShare > 1)
+            throw new ArgumentOutOfRangeException(nameof(rocShare), "Must be between 0 and 1.");
+        _rocShare = rocShare;
+    }
+
     public Result<EngineAnalysis> Analyze(
         IReadOnlyList<Criterion> criteria,
         IReadOnlyList<Alternative> alternatives)
@@ -14,7 +27,7 @@ public sealed class MultiCriteriaDecisionEngine : IMultiCriteriaDecisionEngine
 
         var sorted = criteria.OrderBy(c => c.Rank).ToList();
         var resolved = ResolveEffectiveValues(sorted, alternatives);
-        var weights = ComputeRocWeights(sorted);
+        var weights = ComputeWeights(sorted, alternatives, resolved);
         var saw = ComputeSaw(sorted, alternatives, resolved, weights);
         var topsis = ComputeTopsis(sorted, alternatives, resolved, weights);
         var comparison = ComputeComparison(alternatives, saw, topsis);
@@ -86,6 +99,71 @@ public sealed class MultiCriteriaDecisionEngine : IMultiCriteriaDecisionEngine
 
     private static bool IsMissing(double? value, OptimizationType type) =>
         value is null || (type == OptimizationType.Minimize && value == 0);
+
+    // The user's ranking gives the ROC weights; when rocShare < 1 they are blended with entropy weights, so a
+    // criterion that really separates the horses in this race counts for more than one on which they are all alike.
+    private Dictionary<string, double> ComputeWeights(
+        IReadOnlyList<Criterion> sorted,
+        IReadOnlyList<Alternative> alternatives,
+        Dictionary<string, Dictionary<string, double>> resolved)
+    {
+        var roc = ComputeRocWeights(sorted);
+        if (_rocShare >= 1.0) return roc;
+
+        var entropy = ComputeEntropyWeights(sorted, alternatives, resolved);
+        if (entropy is null) return roc;
+
+        var blended = sorted.ToDictionary(
+            c => c.Key,
+            c => _rocShare * roc[c.Key] + (1 - _rocShare) * entropy[c.Key]);
+
+        double total = blended.Values.Sum();
+        return blended.ToDictionary(kv => kv.Key, kv => kv.Value / total);
+    }
+
+    // Shannon entropy weights. Each column is first min-max scaled to 0..1 in its direction (best = 1), so cost
+    // criteria and zeros are handled the same way as in SAW; p = x / sum(x); e = -sum(p ln p) / ln(m);
+    // the weight is proportional to 1 - e. A column on which every horse is equal carries no information
+    // (weight 0). Null when no column carries any information at all.
+    private static Dictionary<string, double>? ComputeEntropyWeights(
+        IReadOnlyList<Criterion> sorted,
+        IReadOnlyList<Alternative> alternatives,
+        Dictionary<string, Dictionary<string, double>> resolved)
+    {
+        int m = alternatives.Count;
+        double k = 1.0 / Math.Log(m);
+        var diversification = new Dictionary<string, double>(sorted.Count);
+
+        foreach (var c in sorted)
+        {
+            var vals = alternatives.Select(a => resolved[a.Id][c.Key]).ToList();
+            double min = vals.Min(), max = vals.Max();
+            if (max - min < double.Epsilon)
+            {
+                diversification[c.Key] = 0;
+                continue;
+            }
+
+            var scaled = vals.Select(v => c.OptimizationType == OptimizationType.Maximize
+                ? (v - min) / (max - min)
+                : (max - v) / (max - min)).ToList();
+
+            double sum = scaled.Sum();
+            double h = 0;
+            foreach (var x in scaled)
+            {
+                double p = x / sum;
+                if (p > 0) h += p * Math.Log(p);
+            }
+
+            diversification[c.Key] = 1 - (-k * h);
+        }
+
+        double total = diversification.Values.Sum();
+        if (total < double.Epsilon) return null;
+
+        return diversification.ToDictionary(kv => kv.Key, kv => kv.Value / total);
+    }
 
     // ROC weight formula: w_i = (1/n) * Σ(1/j) for j = i..n (rank 1 is heaviest)
     private static Dictionary<string, double> ComputeRocWeights(IReadOnlyList<Criterion> sorted)
