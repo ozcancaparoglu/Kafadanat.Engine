@@ -18,6 +18,7 @@ public static class Combinations
         ("horse.last6_4", false), ("horse.last6_3", false), ("horse.last6_1", false), ("horse.win_rate_1", true),
         ("horse.win_rate_2", true), ("owner.win_rate_1", true), ("horse.weight", true), ("s20.score", true),
         ("training.400m", false), ("trainer.win_rate_1", true), ("horse.time_here", false),
+        ("kf.form_log", true), ("kf.form_share", true), // only in a file prepared with the form-score model (analysis/)
     ];
 
     private static readonly (string Name, string[] Keys)[] Handmade =
@@ -30,6 +31,10 @@ public static class Combinations
         ("AGF, jockey, handicap, last race", ["agf.percent", "jockey.win_rate_1", "horse.handicap", "horse.last6_6"]),
         ("AGF, odds, jockey, handicap, last race, weight", ["agf.percent", "gny.odds", "jockey.win_rate_1", "horse.handicap", "horse.last6_6", "horse.weight"]),
         ("A typical user motor (jockey, weight low, 400m)", ["jockey.win_rate_1", "horse.weight!", "training.400m"]),
+        ("Form score alone", ["kf.form_log"]),
+        ("Form score + jockey, weight, 400m (log)", ["kf.form_log", "jockey.win_rate_1", "horse.weight", "training.400m"]),
+        ("Form score + jockey, weight, 400m (share %)", ["kf.form_share", "jockey.win_rate_1", "horse.weight", "training.400m"]),
+        ("Form score + AGF (log)", ["agf.percent", "kf.form_log"]),
     ];
 
     public static void Report(string factsPath)
@@ -47,6 +52,7 @@ public static class Combinations
         double[]? agfTest = null;
         foreach (var (name, keys) in Handmade)
         {
+            if (keys.Any(k => races.All(r => r.Horses.All(h => !h.Facts.ContainsKey(k.TrimEnd('!')))))) continue; // file lacks a fact
             var motor = keys.Select(k => k.EndsWith('!') ? (k[..^1], false) : (k, DirectionOf(k))).ToList();
             var tr = Hits(train, motor);
             var te = Hits(test, motor);
