@@ -35,6 +35,15 @@ public static class Strategies
         }
     }
 
+    // Best-to-worst horse ids for a motor as the Engine ranks it today.
+    public static IReadOnlyList<string> Order(RunCase run, bool topsis)
+    {
+        var a = Analyze(new MultiCriteriaDecisionEngine(), run);
+        return topsis
+            ? a.Topsis.Ranking.Select(r => r.AlternativeId).ToList()
+            : a.Saw.Ranking.Select(r => r.AlternativeId).ToList();
+    }
+
     // TOPSIS as it is today, per horse.
     public static IReadOnlyList<TopsisAlternativeScore> TopsisToday(RunCase run) =>
         Analyze(new MultiCriteriaDecisionEngine(), run).Topsis.Ranking;

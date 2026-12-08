@@ -1,9 +1,9 @@
 using Backtest;
 
-// dotnet run --project tools/Backtest -- <dataset.json> [--all-runs] [--entropy] [--signals] [--criteria] [--facts facts.jsonl]
+// dotnet run --project tools/Backtest -- <dataset.json> [--all-runs] [--entropy] [--signals] [--criteria] [--facts facts.jsonl] [--combos facts.jsonl]
 if (args.Length < 1)
 {
-    Console.Error.WriteLine("usage: Backtest <dataset.json> [--all-runs] [--entropy] [--signals] [--criteria] [--facts facts.jsonl]");
+    Console.Error.WriteLine("usage: Backtest <dataset.json> [--all-runs] [--entropy] [--signals] [--criteria] [--facts facts.jsonl] [--combos facts.jsonl]");
     return 1;
 }
 
@@ -21,6 +21,13 @@ var cells = scored.SelectMany(r => r.Horses.SelectMany(h => r.Criteria.Select((c
 int missingCells = cells.Count(x => x.v is null || (x.c.Direction != "Benefit" && x.v == 0));
 int horsesTotal = scored.Sum(r => r.Horses.Count), horsesMissing = scored.Sum(r => r.Horses.Count(h => Strategies.IsMissing(r, h)));
 Console.WriteLine($"missing values: {missingCells * 100.0 / cells.Count:F1}% of cells; {horsesMissing * 100.0 / horsesTotal:F1}% of horses have at least one\n");
+
+var comboArg = Array.IndexOf(args, "--combos");
+if (comboArg >= 0)
+{
+    Combinations.Report(args[comboArg + 1]);
+    return 0;
+}
 
 var factsArg = Array.IndexOf(args, "--facts");
 if (factsArg >= 0)
