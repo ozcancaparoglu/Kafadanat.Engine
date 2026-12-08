@@ -11,15 +11,47 @@ public static class Strategies
     // The share of the user's ranking (ROC) in the weights; the rest is entropy. 1.0 is the Engine as it is today.
     private static readonly double[] RocShares = [1.0, 0.9, 0.7, 0.5, 0.0];
 
-    public static IEnumerable<Strategy> All()
+    // Missing-data policies compared by default; --entropy adds the weight blends.
+    public static IEnumerable<Strategy> All(bool entropy = false)
     {
-        foreach (var share in RocShares)
+        var worst = new MultiCriteriaDecisionEngine(1.0, MissingValuePolicy.Worst);
+        var median = new MultiCriteriaDecisionEngine(1.0, MissingValuePolicy.Median);
+
+        yield return new("Saw worst (today)", run => Analyze(worst, run).Saw.Ranking.Select(r => r.AlternativeId).ToList());
+        yield return new("Saw median", run => Analyze(median, run).Saw.Ranking.Select(r => r.AlternativeId).ToList());
+        yield return new("Saw drop", run => Drop(worst, run, a => a.Saw.Ranking.Select(r => r.AlternativeId).ToList()));
+        yield return new("Topsis worst (today)", run => Analyze(worst, run).Topsis.Ranking.Select(r => r.AlternativeId).ToList());
+        yield return new("Topsis median", run => Analyze(median, run).Topsis.Ranking.Select(r => r.AlternativeId).ToList());
+        yield return new("Topsis drop", run => Drop(worst, run, a => a.Topsis.Ranking.Select(r => r.AlternativeId).ToList()));
+
+        if (!entropy) yield break;
+
+        foreach (var share in RocShares.Where(x => x < 1.0))
         {
             var engine = new MultiCriteriaDecisionEngine(share);
-            string tag = share >= 1.0 ? "ROC (today)" : share <= 0.0 ? "Entropy" : $"ROC {share:0.0}+Ent";
+            string tag = share <= 0.0 ? "Entropy" : $"ROC {share:0.0}+Ent";
             yield return new($"Saw {tag}", run => Analyze(engine, run).Saw.Ranking.Select(r => r.AlternativeId).ToList());
             yield return new($"Topsis {tag}", run => Analyze(engine, run).Topsis.Ranking.Select(r => r.AlternativeId).ToList());
         }
+    }
+
+    // TOPSIS as it is today, per horse.
+    public static IReadOnlyList<TopsisAlternativeScore> TopsisToday(RunCase run) =>
+        Analyze(new MultiCriteriaDecisionEngine(), run).Topsis.Ranking;
+
+    // A value the Engine treats as missing: absent, or 0 on a cost criterion (a did-not-finish).
+    public static bool IsMissing(RunCase run, HorseRow h) =>
+        run.Criteria.Select((c, j) => h.Values[j] is null || (c.Direction != "Benefit" && h.Values[j] == 0)).Any(x => x);
+
+    // How the early prototype did it: horses with any missing value are left out of the ranking and put last.
+    private static List<string> Drop(IMultiCriteriaDecisionEngine engine, RunCase run, Func<EngineAnalysis, List<string>> pick)
+    {
+        var complete = run.Horses.Where(h => !IsMissing(run, h)).ToList();
+        var all = pick(Analyze(engine, run));
+        if (complete.Count < 2) return all;
+
+        var ranked = pick(Analyze(engine, run with { Horses = complete }));
+        return ranked.Concat(all.Where(id => !ranked.Contains(id))).ToList();
     }
 
     // Stability of the weights-shaken consensus, for the calibration report.

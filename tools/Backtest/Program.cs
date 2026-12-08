@@ -1,9 +1,9 @@
 using Backtest;
 
-// dotnet run --project tools/Backtest -- <dataset.json> [--all-runs]
+// dotnet run --project tools/Backtest -- <dataset.json> [--all-runs] [--entropy] [--signals]
 if (args.Length < 1)
 {
-    Console.Error.WriteLine("usage: Backtest <dataset.json> [--all-runs]");
+    Console.Error.WriteLine("usage: Backtest <dataset.json> [--all-runs] [--entropy] [--signals]");
     return 1;
 }
 
@@ -15,6 +15,18 @@ Console.WriteLine($"{total} stored runs, {runs.Count} counted (same race + same 
 
 var scored = runs.Where(r => Metrics.Score(r.Horses.Select(h => h.Id).ToList(), r) is not null).ToList();
 Console.WriteLine($"{scored.Count} judgeable (3+ real finishers, a winner)\n");
+
+// How much is missing in the matrices the motors really produced.
+var cells = scored.SelectMany(r => r.Horses.SelectMany(h => r.Criteria.Select((c, j) => (c, v: h.Values[j])))).ToList();
+int missingCells = cells.Count(x => x.v is null || (x.c.Direction != "Benefit" && x.v == 0));
+int horsesTotal = scored.Sum(r => r.Horses.Count), horsesMissing = scored.Sum(r => r.Horses.Count(h => Strategies.IsMissing(r, h)));
+Console.WriteLine($"missing values: {missingCells * 100.0 / cells.Count:F1}% of cells; {horsesMissing * 100.0 / horsesTotal:F1}% of horses have at least one\n");
+
+if (args.Contains("--signals"))
+{
+    HorseSignals.Report(scored);
+    return 0;
+}
 
 // "Random" is what pure luck gives: each horse equally likely to be in the top 3.
 double randomOverlap = scored.Average(r => 3.0 * 3 / r.Horses.Count);
@@ -33,7 +45,7 @@ var resamples = Enumerable.Range(0, 2000)
     .ToList();
 
 Console.WriteLine($"{"",-26} {"vs same-algorithm first: top3 hits/3 difference (95% range)",48}");
-foreach (var s in Strategies.All())
+foreach (var s in Strategies.All(args.Contains("--entropy")))
 {
     var scores = scored.Select(r => Metrics.Score(s.Rank(r), r)!).ToList();
     var hits = scores.Select(x => x.Overlap / 3.0).ToArray();

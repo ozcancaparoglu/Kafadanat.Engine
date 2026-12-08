@@ -5,13 +5,15 @@ namespace Domain;
 public sealed partial class MultiCriteriaDecisionEngine : IMultiCriteriaDecisionEngine
 {
     private readonly double _rocShare;
+    private readonly MissingValuePolicy _missing;
 
     // rocShare is the weight of the user's ranking in the criterion weights (1 = ROC only, which is how the
     // Engine has always worked; less than 1 blends in the entropy weights computed from the race data itself).
     public MultiCriteriaDecisionEngine() : this(1.0) { }
 
-    public MultiCriteriaDecisionEngine(double rocShare)
+    public MultiCriteriaDecisionEngine(double rocShare, MissingValuePolicy missing = MissingValuePolicy.Worst)
     {
+        _missing = missing;
         if (!double.IsFinite(rocShare) || rocShare < 0 || rocShare > 1)
             throw new ArgumentOutOfRangeException(nameof(rocShare), "Must be between 0 and 1.");
         _rocShare = rocShare;
@@ -67,7 +69,7 @@ public sealed partial class MultiCriteriaDecisionEngine : IMultiCriteriaDecision
     // legitimate real worst value there, so it's left alone) is treated the same way via the
     // column's min. If a column has no real values at all, everyone gets the same placeholder so
     // the existing max-min-epsilon tie-break in ComputeSaw scores it as a neutral 0.5 for all.
-    private static Dictionary<string, Dictionary<string, double>> ResolveEffectiveValues(
+    private Dictionary<string, Dictionary<string, double>> ResolveEffectiveValues(
         IReadOnlyList<Criterion> sorted,
         IReadOnlyList<Alternative> alternatives)
     {
@@ -83,9 +85,9 @@ public sealed partial class MultiCriteriaDecisionEngine : IMultiCriteriaDecision
                     real.Add(v!.Value);
             }
 
-            double placeholder = real.Count > 0
-                ? (c.OptimizationType == OptimizationType.Minimize ? real.Max() : real.Min())
-                : 0.0;
+            double placeholder = real.Count == 0 ? 0.0
+                : _missing == MissingValuePolicy.Median ? Median(real)
+                : c.OptimizationType == OptimizationType.Minimize ? real.Max() : real.Min();
 
             foreach (var alt in alternatives)
             {
@@ -95,6 +97,13 @@ public sealed partial class MultiCriteriaDecisionEngine : IMultiCriteriaDecision
         }
 
         return resolved;
+    }
+
+    private static double Median(List<double> values)
+    {
+        var sorted = values.Order().ToList();
+        int mid = sorted.Count / 2;
+        return sorted.Count % 2 == 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2.0;
     }
 
     private static bool IsMissing(double? value, OptimizationType type) =>
