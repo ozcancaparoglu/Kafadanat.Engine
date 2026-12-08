@@ -11,3 +11,5 @@ Throwaway-quality scripts behind the findings in the backtest work. Data is prod
 - `agf_big.py`: the same, learning AGF from every race before the test period, not just the races with results.
 
 Run from this directory: `BACKTEST_DATA=/path python3 -I agf_big.py`.
+- `ablate.py`, `ablate2.py`: what start number, equipment and distance add (to the AGF model; each field alone; a
+  criterion's strength by distance). `ablate2.py` needs `ablate.py` in the same directory.
