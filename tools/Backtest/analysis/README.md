@@ -13,3 +13,6 @@ Throwaway-quality scripts behind the findings in the backtest work. Data is prod
 Run from this directory: `BACKTEST_DATA=/path python3 -I agf_big.py`.
 - `ablate.py`, `ablate2.py`: what start number, equipment and distance add (to the AGF model; each field alone; a
   criterion's strength by distance). `ablate2.py` needs `ablate.py` in the same directory.
+- `export_form.py`: scores every race with a form-score model trained on the races before the test period (for the `--combos` run).
+- `train_form_score.py`: trains the production Form Skoru model on all races with an AGF fact and writes the weights file
+  and the parity fixture used by RaceData's tests (`BACKTEST_DATA=<dir> python3 -I train_form_score.py model.json fixture.json <version>`).
