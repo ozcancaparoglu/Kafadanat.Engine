@@ -51,4 +51,63 @@ foreach (var s in Strategies.All())
         $"{scores.Average(x => x.WinnerFirst ? 1.0 : 0.0),13:P1} {scores.Average(x => x.WinnerRank),16:F2}   {diff}");
 }
 
+// ── Does the stability say anything true? ──
+// For each horse: its chance of staying in the top 3 when the weights are shaken, against how often it really
+// finished in the top 3. If the numbers match, the app can show them as confidence.
+foreach (var perturbation in new[] { 0.10, 0.25 })
+{
+    Console.WriteLine($"\nWeights shaken by +-{perturbation:P0}, 1000 simulations per race (ROC weights, as today)");
+    var rows = new List<(double Top3P, bool Hit, double SetStab, double Overlap)>();
+    foreach (var run in scored)
+    {
+        var st = Strategies.Stability(run, 1.0, perturbation);
+        var actual = run.Horses.Where(h => !h.Scratched && h.Pos is >= 1).OrderBy(h => h.Pos).Take(3).Select(h => h.Id).ToHashSet();
+        int overlap = st.PerAlternative.Take(3).Count(a => actual.Contains(a.AlternativeId));
+        foreach (var a in st.PerAlternative)
+            rows.Add((a.Top3Probability, actual.Contains(a.AlternativeId), st.Top3SetStability, overlap));
+    }
+
+    Console.WriteLine($"{"horse top-3 chance",20} {"horses",8} {"really top 3",13}");
+    foreach (var (lo, hi) in new[] { (0.0, 0.01), (0.01, 0.25), (0.25, 0.5), (0.5, 0.75), (0.75, 0.95), (0.95, 1.01) })
+    {
+        var b = rows.Where(r => r.Top3P >= lo && r.Top3P < hi).ToList();
+        if (b.Count > 0)
+            Console.WriteLine($"{$"{lo:P0} - {Math.Min(hi, 1):P0}",20} {b.Count,8} {b.Average(r => r.Hit ? 1.0 : 0.0),13:P1}");
+    }
+
+    // Per race: is a stable top 3 a better top 3?
+    var perRace = scored.Select(run =>
+    {
+        var st = Strategies.Stability(run, 1.0, perturbation);
+        var actual = run.Horses.Where(h => !h.Scratched && h.Pos is >= 1).OrderBy(h => h.Pos).Take(3).Select(h => h.Id).ToHashSet();
+        return (st.Top3SetStability, Hits: st.PerAlternative.Take(3).Count(a => actual.Contains(a.AlternativeId)) / 3.0);
+    }).ToList();
+
+    Console.WriteLine($"\n{"top-3 set stability",20} {"races",8} {"top3 hits/3",13}");
+    foreach (var (lo, hi) in new[] { (0.0, 0.4), (0.4, 0.6), (0.6, 0.75), (0.75, 0.9), (0.9, 1.01) })
+    {
+        var b = perRace.Where(r => r.Top3SetStability >= lo && r.Top3SetStability < hi).ToList();
+        if (b.Count > 0)
+            Console.WriteLine($"{$"{lo:P0} - {Math.Min(hi, 1):P0}",20} {b.Count,8} {b.Average(r => r.Hits),13:P1}");
+    }
+}
+
+// A different confidence signal: how clearly the 3rd horse is ahead of the 4th (no shaking involved).
+{
+    var gaps = scored.Select(run =>
+    {
+        var actual = run.Horses.Where(h => !h.Scratched && h.Pos is >= 1).OrderBy(h => h.Pos).Take(3).Select(h => h.Id).ToHashSet();
+        var order = Strategies.All().First(x => x.Name.StartsWith("Topsis")).Rank(run);
+        return (Gap: Strategies.Top3Gap(run), Hits: order.Take(3).Count(actual.Contains) / 3.0);
+    }).OrderBy(x => x.Gap).ToList();
+
+    Console.WriteLine("\nTOPSIS gap between 3rd and 4th horse, races split into four equal groups (small gap -> large gap)");
+    int q = gaps.Count / 4;
+    for (int i = 0; i < 4; i++)
+    {
+        var g = gaps.Skip(i * q).Take(i == 3 ? int.MaxValue : q).ToList();
+        Console.WriteLine($"  gap {g.First().Gap:F3} .. {g.Last().Gap:F3}  races {g.Count,3}  top3 hits/3 {g.Average(x => x.Hits):P1}");
+    }
+}
+
 return 0;

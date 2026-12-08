@@ -33,4 +33,14 @@ public static class EngineErrors
         "Engine.InvalidValue",
         "Criterion values must be finite numbers.",
         ErrorType.Validation);
+
+    public static readonly Error InvalidSimulationCount = new(
+        "Engine.InvalidSimulationCount",
+        "At least 1 simulation is required.",
+        ErrorType.Validation);
+
+    public static readonly Error InvalidPerturbation = new(
+        "Engine.InvalidPerturbation",
+        "Perturbation must be a share from 0 up to (not including) 1.",
+        ErrorType.Validation);
 }

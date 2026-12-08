@@ -22,6 +22,37 @@ public static class Strategies
         }
     }
 
+    // Stability of the weights-shaken consensus, for the calibration report.
+    public static StabilityEngineResult Stability(RunCase run, double rocShare, double perturbation)
+    {
+        var (criteria, alternatives) = ToDomain(run);
+        var result = new MultiCriteriaDecisionEngine(rocShare).AnalyzeStability(criteria, alternatives, 1000, perturbation);
+        return result.IsSuccess ? result.Value : throw new InvalidOperationException(result.Error.Description);
+    }
+
+    // TOPSIS closeness gap between the 3rd and the 4th horse (0..1): a wide gap means the top 3 stands clear.
+    public static double Top3Gap(RunCase run)
+    {
+        var r = Analyze(new MultiCriteriaDecisionEngine(), run).Topsis.Ranking;
+        return r.Count > 3 ? r[2].Closeness - r[3].Closeness : 1.0;
+    }
+
+    private static (List<Criterion>, List<Alternative>) ToDomain(RunCase run)
+    {
+        var criteria = run.Criteria
+            .Select(c => new Criterion(c.Key, c.Rank,
+                c.Direction == "Benefit" ? OptimizationType.Maximize : OptimizationType.Minimize))
+            .ToList();
+
+        var alternatives = run.Horses
+            .Select(h => new Alternative(h.Id, run.Criteria
+                .Select((c, j) => (c.Key, V: h.Values[j]))
+                .ToDictionary(x => x.Key, x => x.V)))
+            .ToList();
+
+        return (criteria, alternatives);
+    }
+
     private static EngineAnalysis Analyze(IMultiCriteriaDecisionEngine Engine, RunCase run)
     {
         var criteria = run.Criteria

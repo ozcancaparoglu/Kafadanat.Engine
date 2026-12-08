@@ -185,6 +185,60 @@ public class MultiCriteriaDecisionEngineTests
     public void RocShare_OutsideZeroToOne_IsRejected(double share) =>
         Assert.Throws<ArgumentOutOfRangeException>(() => new MultiCriteriaDecisionEngine(share));
 
+    // ── Stability (Monte Carlo on the weights) ──────────────────────────────────
+
+    [Test]
+    public void Stability_IsDeterministicForASeed_AndProbabilitiesAreConsistent()
+    {
+        var (criteria, alternatives) = ThreeCriteriaRace();
+
+        var first = _engine.AnalyzeStability(criteria, alternatives, 500, 0.2, seed: 7).Value;
+        var again = _engine.AnalyzeStability(criteria, alternatives, 500, 0.2, seed: 7).Value;
+
+        Assert.That(again.PerAlternative.Select(a => a.Top3Probability),
+            Is.EqualTo(first.PerAlternative.Select(a => a.Top3Probability)));
+        Assert.That(first.PerAlternative.Sum(a => a.WinProbability), Is.EqualTo(1.0).Within(1e-9));
+        Assert.That(first.PerAlternative.Sum(a => a.Top3Probability), Is.EqualTo(3.0).Within(1e-9));
+        Assert.That(first.PerAlternative.Select(a => a.ConsensusPosition), Is.EqualTo(new[] { 1, 2, 3, 4 }));
+    }
+
+    [Test]
+    public void Stability_NoShake_MeansEverythingStaysTheSame()
+    {
+        var (criteria, alternatives) = ThreeCriteriaRace();
+
+        var result = _engine.AnalyzeStability(criteria, alternatives, 50, 0.0).Value;
+
+        Assert.That(result.WinnerStability, Is.EqualTo(1.0));
+        Assert.That(result.Top3SetStability, Is.EqualTo(1.0));
+        Assert.That(result.PerAlternative[0].WinProbability, Is.EqualTo(1.0));
+    }
+
+    [Test]
+    public void Stability_TwoHorses_BothAlwaysInTheTopThree()
+    {
+        var criteria = new[] { new Criterion("a", 0, OptimizationType.Maximize), new Criterion("b", 1, OptimizationType.Maximize) };
+        var alternatives = new[]
+        {
+            new Alternative("X", new Dictionary<string, double?> { ["a"] = 1, ["b"] = 2 }),
+            new Alternative("Y", new Dictionary<string, double?> { ["a"] = 2, ["b"] = 1 }),
+        };
+
+        var result = _engine.AnalyzeStability(criteria, alternatives, 20, 0.1).Value;
+
+        Assert.That(result.PerAlternative.All(a => a.Top3Probability == 1.0), Is.True);
+    }
+
+    [TestCase(0, 0.1)]
+    [TestCase(10, -0.1)]
+    [TestCase(10, 1.0)]
+    public void Stability_BadParameters_AreRefused(int simulations, double perturbation)
+    {
+        var (criteria, alternatives) = ThreeCriteriaRace();
+
+        Assert.That(_engine.AnalyzeStability(criteria, alternatives, simulations, perturbation).IsFailure, Is.True);
+    }
+
     private static double NormalizedValue(EngineAnalysis analysis, string alternativeId, string criterionKey) =>
         analysis.Saw.Ranking
             .First(r => r.AlternativeId == alternativeId).Breakdown

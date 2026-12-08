@@ -2,7 +2,7 @@ using Occanc.SharedKernel;
 
 namespace Domain;
 
-public sealed class MultiCriteriaDecisionEngine : IMultiCriteriaDecisionEngine
+public sealed partial class MultiCriteriaDecisionEngine : IMultiCriteriaDecisionEngine
 {
     private readonly double _rocShare;
 
