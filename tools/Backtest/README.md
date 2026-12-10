@@ -21,9 +21,21 @@ Build it read-only from the cluster, without user ids:
    positions but no official flag. Races before 2026-11-08 have no positions in RaceData at all: take those from
    `rich.jsonl` (`analysis/backfill_results.py`), which has the same horse ids.
 
+## Whole motors on every race (`--combos`)
+
+```bash
+dotnet run --project tools/Backtest -- <dataset.json> --combos <facts_form.jsonl> [--no-market]
+```
+
+Hand-made motors and a greedy search on every race with a result, searched on the older 60 % and judged on the newer
+40 % (`analysis/export_form.py` writes the file; `analysis/README.md` says where the data comes from). `--no-market`
+leaves AGF and the odds empty, as the Engine sees them in a run made before TJK publishes them around noon on race
+day: a motor with nothing else to stand on drops to luck.
+
 ## Reading the numbers
 
 - *top3 hits/3*: how many of the real top three the predicted top three contained (the goal).
-- *winner in top3 / first*, *avg winner rank*: where the real winner landed.
+- *winner in top3 / first*, *avg winner rank*: where the real winner landed. *winner 1st* in `--combos` is how often
+  the horse the motor put first won, the number the app shows as "bildi".
 - *random (luck)* is the expected value if horses were picked blindly; a strategy must clearly beat it.
 - With ~200 races, differences under a few points are noise.
