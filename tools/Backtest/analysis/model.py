@@ -34,7 +34,7 @@ for r,hs in data:
         tot+=1
         for k in parse(h): cnt[k]+=1
 IND={k for k in keys if cnt[k]/tot<0.95 or k.startswith('horse.last6')}
-keys=[k for k in keys if cnt[k]/tot>0.2 and not k.startswith('training.1') and k!='training.200m' and k!='training.2200m']
+keys=[k for k in keys if cnt[k]/tot>0.2 and not k.startswith('training.1') and k!='training.200m' and k!='training.2200m' and k!='horse.form_score']
 
 def build(subset, use):
     X=[];y=[];g=[];agf=[]

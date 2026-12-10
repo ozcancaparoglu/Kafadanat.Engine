@@ -39,7 +39,7 @@ def catalog_keys():
         for h in hs:
             tot+=1
             for k in h['facts']: c[k]=c.get(k,0)+1
-    return sorted(k for k in c if c[k]/tot>0.2 and k not in MARKET and k not in ('training.1000m','training.1200m','training.1400m','training.200m','training.2200m'))
+    return sorted(k for k in c if c[k]/tot>0.2 and k not in MARKET and k not in ('training.1000m','training.1200m','training.1400m','training.200m','training.2200m','horse.form_score'))
 CATK=catalog_keys()
 IND={k for k in CATK}  # missing indicators for all catalog facts
 
