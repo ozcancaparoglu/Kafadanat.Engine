@@ -1,9 +1,9 @@
 using Backtest;
 
-// dotnet run --project tools/Backtest -- <dataset.json> [--all-runs] [--entropy] [--signals] [--criteria] [--facts facts.jsonl] [--combos facts.jsonl]
+// dotnet run --project tools/Backtest -- <dataset.json> [--all-runs] [--entropy] [--signals] [--criteria] [--facts facts.jsonl] [--combos facts.jsonl [--no-market]]
 if (args.Length < 1)
 {
-    Console.Error.WriteLine("usage: Backtest <dataset.json> [--all-runs] [--entropy] [--signals] [--criteria] [--facts facts.jsonl] [--combos facts.jsonl]");
+    Console.Error.WriteLine("usage: Backtest <dataset.json> [--all-runs] [--entropy] [--signals] [--criteria] [--facts facts.jsonl] [--combos facts.jsonl [--no-market]]");
     return 1;
 }
 
@@ -25,7 +25,7 @@ Console.WriteLine($"missing values: {missingCells * 100.0 / cells.Count:F1}% of 
 var comboArg = Array.IndexOf(args, "--combos");
 if (comboArg >= 0)
 {
-    Combinations.Report(args[comboArg + 1]);
+    Combinations.Report(args[comboArg + 1], args.Contains("--no-market"));
     return 0;
 }
 

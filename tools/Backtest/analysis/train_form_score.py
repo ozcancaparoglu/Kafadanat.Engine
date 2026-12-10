@@ -11,7 +11,8 @@ import numpy as np
 
 S = os.environ.get('BACKTEST_DATA', '.') + '/'
 MARKET = {'agf.percent', 'gny.odds'}
-EXCLUDED = {'training.1000m', 'training.1200m', 'training.1400m', 'training.200m', 'training.2200m'}
+EXCLUDED = {'training.1000m', 'training.1200m', 'training.1400m', 'training.200m', 'training.2200m',
+            'horse.form_score'}  # the score itself is a fact since 9 Dec 2026: never its own input
 RIDGE = 5.0
 
 

@@ -4,6 +4,14 @@ Throwaway-quality scripts behind the findings in the backtest work. Data is prod
 `BACKTEST_DATA=<dir>` with `rich.jsonl` (races with a result, every fact of every horse, plus raw TJK columns) and
 `all.jsonl` (every race that has an AGF fact, results or not), both exported read-only from the RaceData database.
 
+- `export_races.sql`: writes `all.jsonl` (the command is in its header).
+- `backfill_results.py`: writes `rich.jsonl` from `all.jsonl`. RaceData has finish positions only since its results import
+  went live (8 Nov 2026); for the races before that the script takes them from TJK's public result sheets, the page the
+  import itself reads, kept in `<dir>/tjk_results/`. On 9 Dec 2026 that was 2,128 of the 2,618 races in `rich.jsonl`.
+  Standard library only; `--verify` compares the sheets with the positions RaceData already has. Nothing is written to
+  RaceData: to have old results in the database itself there is its admin endpoint `import-results/backfill`, which
+  also publishes `RaceResultsImported` for every race it closes.
+
 - `model.py`: a logistic model on within-race standardised features, with and without AGF/odds (train on the older
   60 % of the races, judge on the newer 40 %).
 - `agf.py`: how much of AGF the other facts explain (log share, within race) and whether an AGF rebuilt from them

@@ -21,6 +21,9 @@ public static class Combinations
         ("kf.form_log", true), ("kf.form_share", true), // only in a file prepared with the form-score model (analysis/)
     ];
 
+    // What TJK publishes around noon on race day: a run made before that has these columns empty.
+    private static readonly HashSet<string> Market = ["agf.percent", "gny.odds"];
+
     private static readonly (string Name, string[] Keys)[] Handmade =
     [
         ("AGF alone", ["agf.percent"]),
@@ -35,9 +38,13 @@ public static class Combinations
         ("Form score + jockey, weight, 400m (log)", ["kf.form_log", "jockey.win_rate_1", "horse.weight", "training.400m"]),
         ("Form score + jockey, weight, 400m (share %)", ["kf.form_share", "jockey.win_rate_1", "horse.weight", "training.400m"]),
         ("Form score + AGF (log)", ["agf.percent", "kf.form_log"]),
+        ("Form score, last race, jockey", ["kf.form_share", "horse.last6_6", "jockey.win_rate_1"]),
+        ("AGF, form score, last race, jockey", ["agf.percent", "kf.form_share", "horse.last6_6", "jockey.win_rate_1"]),
+        ("AGF, age low, form score, last race, jockey", ["agf.percent", "horse.age!", "kf.form_share", "horse.last6_6", "jockey.win_rate_1"]),
     ];
 
-    public static void Report(string factsPath)
+    // beforeMarket: AGF and the odds are left empty, as the Engine sees them in a run made before TJK publishes them.
+    public static void Report(string factsPath, bool beforeMarket = false)
     {
         var races = Load(factsPath).OrderBy(r => r.Date).ToList();
         int cut = (int)(races.Count * 0.6);
@@ -45,19 +52,19 @@ public static class Combinations
         var test = races.Skip(cut).ToList();
         Console.WriteLine($"\n── Motors on every race with a result: {races.Count} races; search on the first {train.Count} " +
                           $"({train.First().Date} .. {train.Last().Date}), judged on the last {test.Count} ({test.First().Date} .. {test.Last().Date}) ──\n");
+        if (beforeMarket) Console.WriteLine("AGF and the odds left empty (a run made before they are published); \"vs AGF alone\" is still the real AGF.\n");
 
         var luck = test.Select(r => Math.Min(3.0, r.Horses.Count) / r.Horses.Count).ToArray();
-        Console.WriteLine($"{"motor (TOPSIS)",-52} {"train",7} {"test",7} {"test gain vs luck (95%)",26} {"vs AGF alone",22}");
+        Console.WriteLine($"{"motor (TOPSIS)",-52} {"train",7} {"test",7} {"test gain vs luck (95%)",26} {"vs AGF alone",22} {"winner 1st",11}");
 
-        double[]? agfTest = null;
+        var agfTest = Hits(test, [("agf.percent", true)]).Top3;
         foreach (var (name, keys) in Handmade)
         {
             if (keys.Any(k => races.All(r => r.Horses.All(h => !h.Facts.ContainsKey(k.TrimEnd('!')))))) continue; // file lacks a fact
             var motor = keys.Select(k => k.EndsWith('!') ? (k[..^1], false) : (k, DirectionOf(k))).ToList();
-            var tr = Hits(train, motor);
-            var te = Hits(test, motor);
-            agfTest ??= te;
-            Console.WriteLine(Line(name, tr, te, luck, agfTest));
+            var tr = Hits(train, motor, beforeMarket);
+            var te = Hits(test, motor, beforeMarket);
+            Console.WriteLine(Line(name, tr.Top3, te.Top3, luck, agfTest, te.First));
         }
 
         // Greedy search: the first pick is rank 1 (heaviest), and so on. Each step adds the criterion that lifts the older
@@ -70,16 +77,17 @@ public static class Combinations
             double bestHits = -1;
             foreach (var candidate in Pool.Where(p => chosen.All(c => c.Item1 != p.Key)))
             {
-                var h = Hits(train, [.. chosen, (candidate.Key, candidate.Higher)]).Average();
+                var h = Hits(train, [.. chosen, (candidate.Key, candidate.Higher)], beforeMarket).Top3.Average();
                 if (h > bestHits) { bestHits = h; best = (candidate.Key, candidate.Higher); }
             }
             chosen.Add(best);
+            var te = Hits(test, chosen, beforeMarket);
             Console.WriteLine(Line($"+ {best.Item1} ({(best.Item2 ? "high" : "low")})  [{step}]",
-                Hits(train, chosen), Hits(test, chosen), luck, agfTest!));
+                Hits(train, chosen, beforeMarket).Top3, te.Top3, luck, agfTest, te.First));
         }
     }
 
-    private static string Line(string name, double[] train, double[] test, double[] luck, double[] agf)
+    private static string Line(string name, double[] train, double[] test, double[] luck, double[] agf, double[] first)
     {
         var rng = new Random(99);
         var gain = test.Zip(luck, (h, l) => h - l).ToArray();
@@ -89,22 +97,25 @@ public static class Combinations
             var b = Enumerable.Range(0, 1000).Select(_ => Enumerable.Range(0, x.Length).Average(_ => x[rng.Next(x.Length)])).Order().ToArray();
             return $"{x.Average() * 100,+5:F1} ({b[25] * 100,+5:F1}..{b[974] * 100,+5:F1})";
         }
-        return $"{name,-52} {train.Average(),7:P1} {test.Average(),7:P1} {Range(gain),26} {Range(diff),22}";
+        return $"{name,-52} {train.Average(),7:P1} {test.Average(),7:P1} {Range(gain),26} {Range(diff),22} {first.Average(),11:P1}";
     }
 
     private static bool DirectionOf(string key) => Pool.First(p => p.Key == key).Higher;
 
-    // Share of the real top three found, per race, with TOPSIS and the Engine as it is.
-    private static double[] Hits(List<FactsRace> races, IReadOnlyList<(string Key, bool Higher)> motor)
+    // Per race, with TOPSIS and the Engine as it is: the share of the real top three found, and whether the horse
+    // put first won (what the app counts as "bildi").
+    private static (double[] Top3, double[] First) Hits(
+        List<FactsRace> races, IReadOnlyList<(string Key, bool Higher)> motor, bool beforeMarket = false)
     {
         var criteria = motor.Select((m, i) => new CriterionDef(m.Key, i, m.Higher ? "Benefit" : "Cost")).ToList();
         var result = new double[races.Count];
+        var first = new double[races.Count];
         for (int i = 0; i < races.Count; i++)
         {
             var r = races[i];
             var run = new RunCase(r.RaceId, r.RaceId, criteria,
                 r.Horses.Select(h => new HorseRow(h.Id, h.Pos, false,
-                    motor.Select(m => h.Facts.TryGetValue(m.Key, out var v) ? (double?)v : null).ToArray())).ToList());
+                    motor.Select(m => !(beforeMarket && Market.Contains(m.Key)) && h.Facts.TryGetValue(m.Key, out var v) ? (double?)v : null).ToArray())).ToList());
             // The Engine needs two criteria; a motor of one is just the horses sorted by that column (a missing value last).
             var order = motor.Count == 1
                 ? run.Horses
@@ -116,8 +127,9 @@ public static class Combinations
                 : Strategies.Order(run, topsis: true);
             var actual = r.Horses.Where(h => h.Pos is >= 1 and <= 3).Select(h => h.Id).ToHashSet();
             result[i] = order.Take(3).Count(actual.Contains) / 3.0;
+            first[i] = r.Horses.Any(h => h.Pos == 1 && h.Id == order[0]) ? 1 : 0;
         }
-        return result;
+        return (result, first);
     }
 
     private static List<FactsRace> Load(string path)
