@@ -18,7 +18,8 @@ Build it read-only from the cluster, without user ids:
    (`card.alternatives[i]` is the horse id, `card.matrix[i]` its values in criteria order).
 2. RaceData DB: `race_horses.id, finish_position, is_scratched` for those race ids.
 3. Join on the horse id. Use `finish_position`, not `results_confirmed_at_utc`: races before 2026-12-03 have
-   positions but no official flag.
+   positions but no official flag. Races before 2026-11-08 have no positions in RaceData at all: take those from
+   `rich.jsonl` (`analysis/backfill_results.py`), which has the same horse ids.
 
 ## Reading the numbers
 
