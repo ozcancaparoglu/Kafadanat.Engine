@@ -24,3 +24,6 @@ Run from this directory: `BACKTEST_DATA=/path python3 -I agf_big.py`.
 - `export_form.py`: scores every race with a form-score model trained on the races before the test period (for the `--combos` run).
 - `train_form_score.py`: trains the production Form Skoru model on all races with an AGF fact and writes the weights file
   and the parity fixture used by RaceData's tests (`BACKTEST_DATA=<dir> python3 -I train_form_score.py model.json fixture.json <version>`).
+- `prepare_races.py`: writes `races.jsonl` for the Backtest's `--search` and `--two-stage` from `all.jsonl` (last six
+  right-aligned for races stored before RaceData #38, Form Skoru filled in where it was not stored). Needs the RaceData
+  model file: `BACKTEST_DATA=<dir> python3 -I prepare_races.py <form-score-model.json>`.
