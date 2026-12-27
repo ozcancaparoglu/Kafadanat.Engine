@@ -30,7 +30,7 @@ public static class Search
 
     static readonly (string Name, C[] M)[] Reference =
     [
-        ("OccanNight", [new("horse.form_score", true), new("horse.last6_6", false), new("horse.win_rate_1", true)]),
+        ("OccanNight", [new("horse.form_score", true), new("horse.last6_6", false), new("jockey.win_rate_1", true)]),
         ("Galop (new)", [new("training.400m", false), new("horse.handicap", true)]),
         ("Occanc (shared)", [new("training.400m", false), new("horse.last6_6", false), new("jockey.win_rate_1", true),
             new("horse.weight", false), new("agf.percent", true), new("gny.odds", false)]),

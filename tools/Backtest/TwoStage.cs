@@ -18,7 +18,7 @@ public static class TwoStage
 
     const double GapLimit = 0.05, MinPercent = 40;
 
-    static readonly C[] OccanNight = [new("horse.form_score", true), new("horse.last6_6", false), new("horse.win_rate_1", true)];
+    static readonly C[] OccanNight = [new("horse.form_score", true), new("horse.last6_6", false), new("jockey.win_rate_1", true)];
     static readonly C[] Galop = [new("training.400m", false), new("horse.handicap", true)];
     static readonly C[] GalopReversed = [new("horse.handicap", true), new("training.400m", false)];
 

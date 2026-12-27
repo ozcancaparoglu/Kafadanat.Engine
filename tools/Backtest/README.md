@@ -51,8 +51,10 @@ slots right-aligned for races stored before RaceData #38, and Form Skoru on ever
   of `TwoStage.cs` (OccanNight and Galop as of 2026-12-28).
 
 On 2026-12-28 (764 races, 8 Nov to 27 Dec): the evening before, Form Skoru led every motor and no second criterion moved
-it beyond noise; on race day, AGF did. For the two-stage method, the shortlist held the winner in 61.5 % of races, and
-Galop's 1st on it won 23.8 % against the first motor's own 1st at 24.9 % (luck inside the shortlist 18.6 %).
+it beyond noise; on race day, AGF did. For the two-stage method, the shortlist held the winner in 61.9 % of races, and
+Galop's 1st on it won 23.7 % against the first motor's own 1st at 24.6 % (luck inside the shortlist 18.7 %).
+OccanNight's third criterion is the jockey's win rate (`jockey.win_rate_1`): the catalog calls the horse's, the jockey's
+and the trainer's rate "Birincilik Yüzdesi" alike, so read the fact key of a motor, not its criterion names.
 
 ## Reading the numbers
 
