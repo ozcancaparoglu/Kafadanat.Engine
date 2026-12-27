@@ -32,6 +32,28 @@ Hand-made motors and a greedy search on every race with a result, searched on th
 leaves AGF and the odds empty, as the Engine sees them in a run made before TJK publishes them around noon on race
 day: a motor with nothing else to stand on drops to luck.
 
+## The app's catalog and a two-stage method (`--search`, `--two-stage`)
+
+```bash
+BACKTEST_DATA=<dir> python3 -I analysis/prepare_races.py ../../../Kafadanat.RaceData/src/Application/Features/FormScore/form-score-model.json
+dotnet run --project tools/Backtest -- <dir>/races.jsonl --search [--market]
+dotnet run --project tools/Backtest -- <dir>/races.jsonl --two-stage
+```
+
+`prepare_races.py` turns `all.jsonl` (`analysis/export_races.sql`) into `races.jsonl`: races with a result, the last-six
+slots right-aligned for races stored before RaceData #38, and Form Skoru on every horse.
+
+- `--search`: only the 37 criteria the app offers, each in both directions; reference motors, every second criterion
+  after the best lead, a greedy search and every order of its picks, searched on the older 60 % and judged on the newer
+  40 %. Without `--market` AGF and the odds are empty (a run made the evening before).
+- `--two-stage`: a first motor on the whole field gives a shortlist (TOPSIS top 3 plus horses with |S+ - S-| < 0.05 and
+  TOPSIS % > 40), a second motor orders it for the 1st and the 2nd. The motors and the gap rule are constants at the top
+  of `TwoStage.cs` (OccanNight and Galop as of 2026-12-28).
+
+On 2026-12-28 (764 races, 8 Nov to 27 Dec): the evening before, Form Skoru led every motor and no second criterion moved
+it beyond noise; on race day, AGF did. For the two-stage method, the shortlist held the winner in 61.5 % of races, and
+Galop's 1st on it won 23.8 % against the first motor's own 1st at 24.9 % (luck inside the shortlist 18.6 %).
+
 ## Reading the numbers
 
 - *top3 hits/3*: how many of the real top three the predicted top three contained (the goal).
