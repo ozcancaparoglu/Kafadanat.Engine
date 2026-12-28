@@ -1,16 +1,16 @@
 using Backtest;
 
 // dotnet run --project tools/Backtest -- <dataset.json> [--all-runs] [--entropy] [--signals] [--criteria] [--facts facts.jsonl] [--combos facts.jsonl [--no-market]]
-//                                     | <races.jsonl> --search [--market] | <races.jsonl> --two-stage
+//                                     | <races.jsonl> --search [--market] | <races.jsonl> --two-stage [--percent-rule [N]]
 if (args.Length < 1)
 {
     Console.Error.WriteLine("usage: Backtest <dataset.json> [--all-runs] [--entropy] [--signals] [--criteria] [--facts facts.jsonl] [--combos facts.jsonl [--no-market]]");
-    Console.Error.WriteLine("       Backtest <races.jsonl> --search [--market] | Backtest <races.jsonl> --two-stage");
+    Console.Error.WriteLine("       Backtest <races.jsonl> --search [--market] | Backtest <races.jsonl> --two-stage [--percent-rule [N]]");
     return 1;
 }
 
 // These two read a races file (analysis/prepare_races.py), not a dataset of stored runs.
-if (args.Contains("--two-stage")) return TwoStage.Run(args[0]);
+if (args.Contains("--two-stage")) return TwoStage.Run(args[0], args);
 if (args.Contains("--search")) return Search.Run(args[0], args.Contains("--market"));
 
 var runs = Dataset.Load(args[0]);
