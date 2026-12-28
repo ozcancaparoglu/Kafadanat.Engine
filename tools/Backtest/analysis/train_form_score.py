@@ -3,7 +3,11 @@
 Usage: BACKTEST_DATA=<dir with all.jsonl and rich.jsonl> python3 -I train_form_score.py <out_model.json> <out_fixture.json> [version]
 
 The model predicts a horse's within-race share of AGF (log, centred per race) from the other catalog facts. AGF and the
-odds are the target / excluded, never inputs. Results are not used. The C# calculator (RaceData,
+odds are the target / excluded, never inputs. Results are not used.
+
+Last six: until RaceData #38 (in effect from 2026-12-28) the slots were stored filled from the left; the catalog reads
+slot 6 as the last race. Races before RIGHT_ALIGNED_FROM are moved right as prepare_races.py does, so the model learns
+the slots as RaceData stores them now (model v1 was trained on the old order; v2 is the first on the new one). The C# calculator (RaceData,
 Application/Features/FormScore) must reproduce `score()` below; the fixture carries the expected shares.
 """
 import json, os, sys
@@ -14,12 +18,26 @@ MARKET = {'agf.percent', 'gny.odds'}
 EXCLUDED = {'training.1000m', 'training.1200m', 'training.1400m', 'training.200m', 'training.2200m',
             'horse.form_score'}  # the score itself is a fact since 9 Dec 2026: never its own input
 RIDGE = 5.0
+RIGHT_ALIGNED_FROM = '2026-12-28'
+
+
+def right_align(f):
+    slots = {int(k.rsplit('_', 1)[1]): v for k, v in f.items() if k.startswith('horse.last6_')}
+    if not slots or max(slots) == 6:
+        return f
+    shift = 6 - max(slots)
+    out = {k: v for k, v in f.items() if not k.startswith('horse.last6_')}
+    out.update({f'horse.last6_{i + shift}': v for i, v in slots.items()})
+    return out
 
 
 def races(path):
     for line in open(path):
         r = json.loads(line)
         hs = [h for h in r['horses'] if not h['scratched']]
+        if r['date'] < RIGHT_ALIGNED_FROM:
+            for h in hs:
+                h['facts'] = right_align(h['facts'])
         if len(hs) >= 4:
             yield r, hs
 
