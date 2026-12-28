@@ -2,14 +2,16 @@ using Backtest;
 
 // dotnet run --project tools/Backtest -- <dataset.json> [--all-runs] [--entropy] [--signals] [--criteria] [--facts facts.jsonl] [--combos facts.jsonl [--no-market]]
 //                                     | <races.jsonl> --search [--market] | <races.jsonl> --two-stage [--percent-rule [N]]
+//                                     | <races.jsonl> --win [--market] [--quick]
 if (args.Length < 1)
 {
     Console.Error.WriteLine("usage: Backtest <dataset.json> [--all-runs] [--entropy] [--signals] [--criteria] [--facts facts.jsonl] [--combos facts.jsonl [--no-market]]");
-    Console.Error.WriteLine("       Backtest <races.jsonl> --search [--market] | Backtest <races.jsonl> --two-stage [--percent-rule [N]]");
+    Console.Error.WriteLine("       Backtest <races.jsonl> --search [--market] | Backtest <races.jsonl> --two-stage [--percent-rule [N]] | Backtest <races.jsonl> --win [--market] [--quick]");
     return 1;
 }
 
 // These two read a races file (analysis/prepare_races.py), not a dataset of stored runs.
+if (args.Contains("--win")) return WinSearch.Run(args[0], args.Contains("--market"), args.Contains("--quick"));
 if (args.Contains("--two-stage")) return TwoStage.Run(args[0], args);
 if (args.Contains("--search")) return Search.Run(args[0], args.Contains("--market"));
 
