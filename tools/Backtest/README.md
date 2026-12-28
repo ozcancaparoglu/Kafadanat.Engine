@@ -38,6 +38,7 @@ day: a motor with nothing else to stand on drops to luck.
 BACKTEST_DATA=<dir> python3 -I analysis/prepare_races.py ../../../Kafadanat.RaceData/src/Application/Features/FormScore/form-score-model.json
 dotnet run --project tools/Backtest -- <dir>/races.jsonl --search [--market]
 dotnet run --project tools/Backtest -- <dir>/races.jsonl --two-stage [--percent-rule [N]]
+dotnet run --project tools/Backtest -- <dir>/races.jsonl --win [--market] [--quick]
 ```
 
 `prepare_races.py` turns `all.jsonl` (`analysis/export_races.sql`) into `races.jsonl`: races with a result, the last-six
@@ -50,6 +51,9 @@ slots right-aligned for races stored before RaceData #38, and Form Skoru on ever
   TOPSIS % > 40), a second motor orders it for the 1st and the 2nd. The motors and the gap rule are constants at the top
   of `TwoStage.cs` (OccanNight and Galop as of 2026-12-28). With `--percent-rule [N]` the shortlist is the top 3 plus every horse
   above N % (default 45), without the S+/S- condition.
+- `--win`: the motor, in one stage or two, that names the winner most often: references, a greedy single motor, and
+  two-stage designs (Form Skoru's or OccanNight's top 2/3/4 or top 3 + above 45 %, then a second motor searched on the
+  shortlist only), with the gain over Form Skoru alone and a paired bootstrap range. `--quick` prints only the references.
 
 On 2026-12-28 (764 races, 8 Nov to 27 Dec): the evening before, Form Skoru led every motor and no second criterion moved
 it beyond noise; on race day, AGF did. For the two-stage method, the shortlist held the winner in 61.9 % of races, and
@@ -59,6 +63,10 @@ measure (exact 1-2 6.4 %, 1-2 in any order 11.9 %, against 5.4 % and 9.9 % for O
 Running Galop on the whole shortlist and skipping the 1st, or only on the rest as in the app, picked a different 2nd in
 25 of 764 races. With `--percent-rule 45` the shortlist held the winner in 62.7 % (gap rule 61.9 %), and the app's version
 (Galop on the rest only) reached 6.7 % exact 1-2 and 12.0 % in any order (6.4 % and 11.9 %), within noise.
+For the winner alone (`--win`), nothing beat Form Skoru the evening before (its 1st won 22.2 % of the newer 306 races,
+luck 10.5 %; greedy motors and two-stage designs 19.9-22.5 %). On race day AGF did: 28.4 % alone, 28.8 % as
+AGF > handicap (high), +6 points over Form Skoru (95 % range about +1.6..+11); a Form Skoru shortlist before AGF lost
+winners and did worse. Stored AGF is the final value, so a run made at noon will do somewhat worse.
 OccanNight's third criterion is the jockey's win rate (`jockey.win_rate_1`): the catalog calls the horse's, the jockey's
 and the trainer's rate "Birincilik Yüzdesi" alike, so read the fact key of a motor, not its criterion names.
 
