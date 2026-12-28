@@ -8,15 +8,19 @@ namespace Backtest;
 // 1st and the 2nd. Compared with the first motor's own order of the shortlist, a reversed second motor, luck, and the
 // second motor on the whole field. Fixed motors, no search, so every race is judged (and each half of the period, to
 // see whether a difference holds). The motors mirror the app's OccanNight and Galop as of 2026-12-28: change them here.
+// --percent-rule [N] swaps the gap rule for a plain one: top 3 plus every horse whose TOPSIS % is above N (default 45).
 //
-//   dotnet run --project tools/Backtest -- <races.jsonl> --two-stage      (races.jsonl: analysis/prepare_races.py)
+//   dotnet run --project tools/Backtest -- <races.jsonl> --two-stage [--percent-rule [N]]   (races.jsonl: analysis/prepare_races.py)
 public static class TwoStage
 {
     sealed record H(string Id, int Pos, Dictionary<string, double> F);
     sealed record R(string Id, string Date, List<H> Horses);
     record struct C(string Key, bool High);
 
-    const double GapLimit = 0.05, MinPercent = 40;
+    const double GapLimit = 0.05, MinPercent = 40, DefaultPercentRule = 45;
+
+    // which horses beyond the top 3 join the shortlist; set by Run
+    static Func<TopsisAlternativeScore, bool> joins = s => Math.Abs(s.SPlus - s.SMinus) < GapLimit && s.Percent > MinPercent;
 
     static readonly C[] OccanNight = [new("horse.form_score", true), new("horse.last6_6", false), new("jockey.win_rate_1", true)];
     static readonly C[] Galop = [new("training.400m", false), new("horse.handicap", true)];
@@ -47,8 +51,16 @@ public static class TwoStage
             $"{Name,-44} {Won / N,9:P1} {Top2 / N,10:P1} {WinnerInTwo / N,12:P1} {ExactPair / N,10:P1} {AnyPair / N,10:P1}";
     }
 
-    public static int Run(string path)
+    public static int Run(string path, string[] args)
     {
+        var at = Array.IndexOf(args, "--percent-rule");
+        if (at >= 0)
+        {
+            var limit = at + 1 < args.Length && double.TryParse(args[at + 1], System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : DefaultPercentRule;
+            joins = s => s.Percent > limit;
+            Console.WriteLine($"shortlist rule: TOPSIS top 3 plus every horse above {limit} %");
+        }
+        else Console.WriteLine($"shortlist rule: TOPSIS top 3 plus |S+ - S-| < {GapLimit} and TOPSIS % > {MinPercent}");
         var races = File.ReadLines(path).Select(Parse).OrderBy(r => r.Date).ThenBy(r => r.Id).ToList();
         foreach (var (label, part) in new[] { ("all races", races), ("first half", races.Take(races.Count / 2).ToList()), ("second half", races.Skip(races.Count / 2).ToList()) })
             Report(label, part);
@@ -67,7 +79,7 @@ public static class TwoStage
             var second = r.Horses.FirstOrDefault(h => h.Pos == 2)?.Id ?? "";
             var stage1 = Topsis(r.Horses, OccanNight);
             var shortlist = stage1.Take(3).Select(s => s.AlternativeId)
-                .Concat(stage1.Skip(3).Where(s => Math.Abs(s.SPlus - s.SMinus) < GapLimit && s.Percent > MinPercent).Select(s => s.AlternativeId)).ToList();
+                .Concat(stage1.Skip(3).Where(joins).Select(s => s.AlternativeId)).ToList();
             sizes[shortlist.Count] = sizes.GetValueOrDefault(shortlist.Count) + 1;
             var sl = r.Horses.Where(h => shortlist.Contains(h.Id)).ToList();
             bool wIn = shortlist.Contains(winner), sIn = shortlist.Contains(second);
@@ -93,7 +105,7 @@ public static class TwoStage
         Console.WriteLine($"\n── {label}: {races.Count} races ({races[0].Date}..{races[^1].Date}) ──");
         Console.WriteLine($"shortlist size: {string.Join(", ", sizes.OrderBy(x => x.Key).Select(x => $"{x.Key} horses {x.Value * 100.0 / races.Count:F0}%"))}");
         Console.WriteLine($"winner in the shortlist {winnerIn * 100.0 / races.Count:F1}%, 1st and 2nd both in it {pairIn * 100.0 / races.Count:F1}%; shortlisted horses without 400m training: {noTraining * 100.0 / horses:F1}%");
-        Console.WriteLine($"winner in OccanNight top 3 alone {winnerTop3 * 100.0 / races.Count:F1}%; the gap rule added {extraHorses} horses in {extraRaces} races, and {winnerExtra} of them won ({(extraHorses == 0 ? 0 : winnerExtra * 100.0 / extraHorses):F1}% of the added horses)");
+        Console.WriteLine($"winner in OccanNight top 3 alone {winnerTop3 * 100.0 / races.Count:F1}%; the shortlist rule added {extraHorses} horses in {extraRaces} races, and {winnerExtra} of them won ({(extraHorses == 0 ? 0 : winnerExtra * 100.0 / extraHorses):F1}% of the added horses)");
         Console.WriteLine($"{"stage 2",-44} {"1st won",9} {"1st in 2",10} {"winner in 2",12} {"exact 1-2",10} {"1-2 any",10}");
         foreach (var x in t) Console.WriteLine(x);
         Console.WriteLine($"the two hybrid versions pick a different 2nd in {differ} of {races.Count} races");

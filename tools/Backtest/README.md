@@ -37,7 +37,7 @@ day: a motor with nothing else to stand on drops to luck.
 ```bash
 BACKTEST_DATA=<dir> python3 -I analysis/prepare_races.py ../../../Kafadanat.RaceData/src/Application/Features/FormScore/form-score-model.json
 dotnet run --project tools/Backtest -- <dir>/races.jsonl --search [--market]
-dotnet run --project tools/Backtest -- <dir>/races.jsonl --two-stage
+dotnet run --project tools/Backtest -- <dir>/races.jsonl --two-stage [--percent-rule [N]]
 ```
 
 `prepare_races.py` turns `all.jsonl` (`analysis/export_races.sql`) into `races.jsonl`: races with a result, the last-six
@@ -48,7 +48,8 @@ slots right-aligned for races stored before RaceData #38, and Form Skoru on ever
   40 %. Without `--market` AGF and the odds are empty (a run made the evening before).
 - `--two-stage`: a first motor on the whole field gives a shortlist (TOPSIS top 3 plus horses with |S+ - S-| < 0.05 and
   TOPSIS % > 40), a second motor orders it for the 1st and the 2nd. The motors and the gap rule are constants at the top
-  of `TwoStage.cs` (OccanNight and Galop as of 2026-12-28).
+  of `TwoStage.cs` (OccanNight and Galop as of 2026-12-28). With `--percent-rule [N]` the shortlist is the top 3 plus every horse
+  above N % (default 45), without the S+/S- condition.
 
 On 2026-12-28 (764 races, 8 Nov to 27 Dec): the evening before, Form Skoru led every motor and no second criterion moved
 it beyond noise; on race day, AGF did. For the two-stage method, the shortlist held the winner in 61.9 % of races, and
@@ -56,7 +57,8 @@ Galop's 1st on it won 23.7 % against the first motor's own 1st at 24.6 % (luck i
 Keeping OccanNight's 1st and letting Galop pick the 2nd from the rest of the shortlist was best or tied on every
 measure (exact 1-2 6.4 %, 1-2 in any order 11.9 %, against 5.4 % and 9.9 % for OccanNight's own order), within noise.
 Running Galop on the whole shortlist and skipping the 1st, or only on the rest as in the app, picked a different 2nd in
-25 of 764 races.
+25 of 764 races. With `--percent-rule 45` the shortlist held the winner in 62.7 % (gap rule 61.9 %), and the app's version
+(Galop on the rest only) reached 6.7 % exact 1-2 and 12.0 % in any order (6.4 % and 11.9 %), within noise.
 OccanNight's third criterion is the jockey's win rate (`jockey.win_rate_1`): the catalog calls the horse's, the jockey's
 and the trainer's rate "Birincilik Yüzdesi" alike, so read the fact key of a motor, not its criterion names.
 
