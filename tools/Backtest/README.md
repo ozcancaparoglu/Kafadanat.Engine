@@ -53,6 +53,10 @@ slots right-aligned for races stored before RaceData #38, and Form Skoru on ever
 On 2026-12-28 (764 races, 8 Nov to 27 Dec): the evening before, Form Skoru led every motor and no second criterion moved
 it beyond noise; on race day, AGF did. For the two-stage method, the shortlist held the winner in 61.9 % of races, and
 Galop's 1st on it won 23.7 % against the first motor's own 1st at 24.6 % (luck inside the shortlist 18.7 %).
+Keeping OccanNight's 1st and letting Galop pick the 2nd from the rest of the shortlist was best or tied on every
+measure (exact 1-2 6.4 %, 1-2 in any order 11.9 %, against 5.4 % and 9.9 % for OccanNight's own order), within noise.
+Running Galop on the whole shortlist and skipping the 1st, or only on the rest as in the app, picked a different 2nd in
+25 of 764 races.
 OccanNight's third criterion is the jockey's win rate (`jockey.win_rate_1`): the catalog calls the horse's, the jockey's
 and the trainer's rate "Birincilik Yüzdesi" alike, so read the fact key of a motor, not its criterion names.
 

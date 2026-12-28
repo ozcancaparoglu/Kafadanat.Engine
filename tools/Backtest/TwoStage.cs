@@ -57,10 +57,10 @@ public static class TwoStage
 
     static void Report(string label, List<R> races)
     {
-        var t = new[] { new Tally("Galop on the shortlist (the method)"), new Tally("OccanNight's own order of the shortlist"),
+        var t = new[] { new Tally("Galop on the shortlist (the method)"), new Tally("OccanNight's 1st, then Galop's order"), new Tally("OccanNight's 1st, Galop on the rest only"), new Tally("OccanNight's own order of the shortlist"),
                         new Tally("Galop reversed (Handikap first) on shortlist"), new Tally("luck inside the shortlist"),
                         new Tally("Galop on the whole field"), new Tally("luck on the whole field") };
-        int winnerIn = 0, pairIn = 0, winnerTop3 = 0, extraRaces = 0, winnerExtra = 0, extraHorses = 0, noTraining = 0, horses = 0; var sizes = new Dictionary<int, int>();
+        int differ = 0, winnerIn = 0, pairIn = 0, winnerTop3 = 0, extraRaces = 0, winnerExtra = 0, extraHorses = 0, noTraining = 0, horses = 0; var sizes = new Dictionary<int, int>();
         foreach (var r in races)
         {
             var winner = r.Horses.First(h => h.Pos == 1).Id;
@@ -76,12 +76,19 @@ public static class TwoStage
             if (wIn) winnerIn++; if (wIn && sIn) pairIn++;
             horses += sl.Count; noTraining += sl.Count(h => !h.F.ContainsKey("training.400m"));
 
-            t[0].Add(Topsis(sl, Galop).Select(s => s.AlternativeId).ToList(), winner, second);
-            t[1].Add(shortlist, winner, second);
-            t[2].Add(Topsis(sl, GalopReversed).Select(s => s.AlternativeId).ToList(), winner, second);
-            t[3].AddLuck(shortlist.Count, wIn, sIn);
-            t[4].Add(Topsis(r.Horses, Galop).Select(s => s.AlternativeId).ToList(), winner, second);
-            t[5].AddLuck(r.Horses.Count, true, second != "");
+            var galopOrder = Topsis(sl, Galop).Select(s => s.AlternativeId).ToList();
+            t[0].Add(galopOrder, winner, second);
+            // OccanNight keeps its 1st; Galop picks the 2nd from the rest of the shortlist
+            t[1].Add(galopOrder.Where(id => id != shortlist[0]).Prepend(shortlist[0]).ToList(), winner, second);
+            // as in the app: Galop run only on the shortlist without OccanNight's 1st
+            var rest = Topsis(sl.Where(h => h.Id != shortlist[0]).ToList(), Galop).Select(s => s.AlternativeId).ToList();
+            t[2].Add(rest.Prepend(shortlist[0]).ToList(), winner, second);
+            if (rest[0] != t1Second(galopOrder, shortlist[0])) differ++;
+            t[3].Add(shortlist, winner, second);
+            t[4].Add(Topsis(sl, GalopReversed).Select(s => s.AlternativeId).ToList(), winner, second);
+            t[5].AddLuck(shortlist.Count, wIn, sIn);
+            t[6].Add(Topsis(r.Horses, Galop).Select(s => s.AlternativeId).ToList(), winner, second);
+            t[7].AddLuck(r.Horses.Count, true, second != "");
         }
         Console.WriteLine($"\n── {label}: {races.Count} races ({races[0].Date}..{races[^1].Date}) ──");
         Console.WriteLine($"shortlist size: {string.Join(", ", sizes.OrderBy(x => x.Key).Select(x => $"{x.Key} horses {x.Value * 100.0 / races.Count:F0}%"))}");
@@ -89,7 +96,10 @@ public static class TwoStage
         Console.WriteLine($"winner in OccanNight top 3 alone {winnerTop3 * 100.0 / races.Count:F1}%; the gap rule added {extraHorses} horses in {extraRaces} races, and {winnerExtra} of them won ({(extraHorses == 0 ? 0 : winnerExtra * 100.0 / extraHorses):F1}% of the added horses)");
         Console.WriteLine($"{"stage 2",-44} {"1st won",9} {"1st in 2",10} {"winner in 2",12} {"exact 1-2",10} {"1-2 any",10}");
         foreach (var x in t) Console.WriteLine(x);
+        Console.WriteLine($"the two hybrid versions pick a different 2nd in {differ} of {races.Count} races");
     }
+
+    static string t1Second(List<string> galopOrder, string first) => galopOrder.First(id => id != first);
 
     static IReadOnlyList<TopsisAlternativeScore> Topsis(List<H> horses, C[] motor)
     {
